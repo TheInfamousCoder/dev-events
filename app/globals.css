@@ -175,6 +175,10 @@
     @apply list-none;
   }
 
+  section {
+    @apply max-w-[1440px] mx-auto;
+  }
+
   .hero-section {
     @apply mt-[100px] px-3;
   }
