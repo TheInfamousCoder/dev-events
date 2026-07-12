@@ -51,7 +51,12 @@ const EventDetailsSkeleton = () => (
   </section>
 );
 
-const EventDetails = async ({ slug }: { slug: string }) => {
+const EventDetails = async ({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) => {
+  const { slug } = await params;
   await connectToDatabase();
   const event = await Event.findOne({ slug }).lean();
 
@@ -149,12 +154,10 @@ const EventDetails = async ({ slug }: { slug: string }) => {
   );
 };
 
-const EventPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
-  const { slug } = await params;
-
+const EventPage = ({ params }: { params: Promise<{ slug: string }> }) => {
   return (
     <Suspense fallback={<EventDetailsSkeleton />}>
-      <EventDetails slug={slug} />
+      <EventDetails params={params} />
     </Suspense>
   );
 };
