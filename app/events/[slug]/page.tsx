@@ -1,10 +1,10 @@
 import BookEvent from "@/app/components/BookEvent";
 import EventCard from "@/app/components/EventCard";
-import { Event, type IEvent } from "@/database";
+import { IEvent } from "@/database";
 import { getSimilarEventsBySlug } from "@/lib/actions/event.actions";
-import connectToDatabase from "@/lib/mongodb";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
 const EventDetailItem = ({
   icon,
@@ -50,8 +50,8 @@ const EventDetails = async ({
   params: Promise<{ slug: string }>;
 }) => {
   const { slug } = await params;
-  await connectToDatabase();
-  const event = await Event.findOne({ slug }).lean();
+  const request = await fetch(`${BASE_URL}/api/events/${slug}`);
+  const { event } = await request.json();
 
   if (!event?.description) return notFound();
 
