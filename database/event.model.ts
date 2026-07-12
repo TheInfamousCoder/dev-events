@@ -59,7 +59,7 @@ function normalizeDateToISO(dateStr: string): string {
   if (Number.isNaN(parsed.getTime())) {
     throw new Error(`Invalid date format: "${dateStr}"`);
   }
-  git;
+
   return parsed.toISOString().split("T")[0];
 }
 
