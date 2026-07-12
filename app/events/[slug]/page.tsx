@@ -1,10 +1,11 @@
 import BookEvent from "@/app/components/BookEvent";
 import EventCard from "@/app/components/EventCard";
-import { IEvent } from "@/database";
+import { Event, type IEvent } from "@/database";
 import { getSimilarEventsBySlug } from "@/lib/actions/event.actions";
+import connectToDatabase from "@/lib/mongodb";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+import { Suspense } from "react";
 
 const EventDetailItem = ({
   icon,
@@ -44,14 +45,15 @@ const EventTags = ({ tags }: { tags: string[] }) => (
   </div>
 );
 
-const EventDetails = async ({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) => {
-  const { slug } = await params;
-  const request = await fetch(`${BASE_URL}/api/events/${slug}`);
-  const { event } = await request.json();
+const EventDetailsSkeleton = () => (
+  <section id="event" className="my-12 px-3">
+    <p className="text-center text-sm opacity-70">Loading event details...</p>
+  </section>
+);
+
+const EventDetails = async ({ slug }: { slug: string }) => {
+  await connectToDatabase();
+  const event = await Event.findOne({ slug }).lean();
 
   if (!event?.description) return notFound();
 
@@ -71,7 +73,6 @@ const EventDetails = async ({
   } = event;
 
   const bookings = 17;
-
   const similarEvents: IEvent[] = await getSimilarEventsBySlug(slug);
 
   return (
@@ -81,7 +82,6 @@ const EventDetails = async ({
         <p className="mt-2">{description}</p>
       </div>
       <div className="details">
-        {/* Left side - Event Content */}
         <div className="content">
           <Image
             src={image}
@@ -90,12 +90,10 @@ const EventDetails = async ({
             height={800}
             className="banner"
           />
-          {/* event overview */}
           <div className="flex-col-gap-2">
             <h2>Overview</h2>
             <p>{overview}</p>
           </div>
-          {/* event details */}
           <div className="flex-col-gap-2">
             <h2>Event Details</h2>
             <EventDetailItem
@@ -112,18 +110,13 @@ const EventDetails = async ({
               label={audience}
             />
           </div>
-          {/* event agenda */}
           <EventAgenda agendaItems={agenda} />
-          {/* event organizer */}
           <div className="flex-col-gap-2">
             <h2>About the Organizer</h2>
             <p>{organizer}</p>
           </div>
-
-          {/* event tags */}
           <EventTags tags={tags} />
         </div>
-        {/* Right side - Event Content */}
         <aside className="booking">
           <div className="signup-card">
             <h2>Book Your Spot</h2>
@@ -156,4 +149,14 @@ const EventDetails = async ({
   );
 };
 
-export default EventDetails;
+const EventPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  const { slug } = await params;
+
+  return (
+    <Suspense fallback={<EventDetailsSkeleton />}>
+      <EventDetails slug={slug} />
+    </Suspense>
+  );
+};
+
+export default EventPage;

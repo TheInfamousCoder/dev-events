@@ -1,18 +1,23 @@
 import EventCard from "./components/EventCard";
 import ExploreBtn from "./components/ExploreBtn";
-import { IEvent } from "@/database";
+import { Event, type IEvent } from "@/database";
+import connectToDatabase from "@/lib/mongodb";
+import { Suspense } from "react";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+const EventsSkeleton = () => (
+  <section className="hero-section">
+    <p className="text-center text-sm opacity-70">Loading events...</p>
+  </section>
+);
 
-const page = async () => {
-  const response = await fetch(`${BASE_URL}/api/events`);
-
-  const { events } = await response.json();
+const FeaturedEvents = async () => {
+  await connectToDatabase();
+  const events = await Event.find().sort({ createdAt: -1 }).lean();
 
   return (
     <section className="hero-section">
       <h1 className="text-center">
-        The Hub for Every Dev <br /> Event You Can't Miss
+        The Hub for Every Dev <br /> Event You Can&apos;t Miss
       </h1>
       <p className="text-center mt-5">
         Hackathon, Meetups, and Conferences, All in One Place
@@ -22,15 +27,21 @@ const page = async () => {
         <h3>Featured Events</h3>
       </div>
       <ul className="events">
-        {events &&
-          events.length > 0 &&
-          events?.map((event: IEvent) => (
-            <li key={event.title}>
-              <EventCard {...event} />
-            </li>
-          ))}
+        {events?.map((event: IEvent) => (
+          <li key={event.slug}>
+            <EventCard {...event} />
+          </li>
+        ))}
       </ul>
     </section>
+  );
+};
+
+const page = () => {
+  return (
+    <Suspense fallback={<EventsSkeleton />}>
+      <FeaturedEvents />
+    </Suspense>
   );
 };
 
